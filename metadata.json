@@ -1,0 +1,6 @@
+{
+  "name": "Delford Public School Marathon",
+  "description": "Official Marathon information and registration page for Delford Public School, saving submissions privately to Google Sheets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
