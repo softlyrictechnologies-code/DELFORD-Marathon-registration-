@@ -48,8 +48,11 @@ export const MARATHON_CONFIG = {
    */
   registrationMode: 'open' as RegistrationStatusMode,
 
-  /** Confirmed Apps Script /exec endpoint read from environment variable. */
-  appsScriptUrl: (import.meta.env.VITE_MARATHON_APPS_SCRIPT_URL ?? '').trim(),
+  /** Confirmed Apps Script /exec endpoint (reads env var first, falls back to verified live URL). */
+  appsScriptUrl: (
+    import.meta.env.VITE_MARATHON_APPS_SCRIPT_URL ||
+    'https://script.google.com/macros/s/AKfycbzbQghDd38MFKQNTLu04qAAiHmg_oLSdPPVxu_lBIeRkpRxNlgjWdtRzMAs7KZQcPVDNg/exec'
+  ).trim(),
 
   /**
    * Official event details. Keep unconfirmed items strictly as "To be announced".
