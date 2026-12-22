@@ -1,24 +1,28 @@
+import { MARATHON_CONFIG } from '../config/marathonConfig';
+
 export interface MarathonFormValues {
   participantName: string;
   dateOfBirth: string;
   gender: string;
   school: string;
   classGrade: string;
+  category: string;
   guardianName: string;
   mobile: string;
   email: string;
   address: string;
-  category: string;
   emergencyContactName: string;
   emergencyContactMobile: string;
   medicalInfo: string;
   consentAccepted: boolean;
-  guardianConsentAccepted: boolean;
-  /** Anti-spam honeypot field — must remain empty. */
+  privacyAccepted: boolean;
+  /** Anti-spam honeypot — must remain empty. */
   website: string;
 }
 
-export type MarathonFormErrors = Partial<Record<keyof MarathonFormValues | 'form', string>>;
+export type MarathonFormErrors = Partial<
+  Record<keyof MarathonFormValues | 'form', string>
+>;
 
 export const FIELD_LIMITS = {
   participantName: 120,
@@ -35,41 +39,45 @@ export const FIELD_LIMITS = {
   medicalInfo: 500,
 } as const;
 
-export function calculateAgeFromDob(dob: string, referenceDate: Date = new Date()): number | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
-    return null;
-  }
-  const [yearStr, monthStr, dayStr] = dob.split('-');
-  const year = Number(yearStr);
-  const month = Number(monthStr);
-  const day = Number(dayStr);
-
-  const parsed = new Date(year, month - 1, day);
+function parseIsoDateLocal(iso: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  const parsed = new Date(y, m - 1, d);
   if (
-    parsed.getFullYear() !== year ||
-    parsed.getMonth() !== month - 1 ||
-    parsed.getDate() !== day
+    parsed.getFullYear() !== y ||
+    parsed.getMonth() !== m - 1 ||
+    parsed.getDate() !== d
   ) {
     return null;
   }
+  return parsed;
+}
 
-  const today = new Date(
-    referenceDate.getFullYear(),
-    referenceDate.getMonth(),
-    referenceDate.getDate()
-  );
-  if (parsed > today) {
-    return null;
+export function getAgeReferenceDate(): Date {
+  const configured = MARATHON_CONFIG.officialEventDateIso.trim();
+  if (configured) {
+    const parsed = parseIsoDateLocal(configured);
+    if (parsed) return parsed;
   }
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
 
-  let age = today.getFullYear() - year;
-  const monthDiff = today.getMonth() - (month - 1);
-  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < day)) {
+export function calculateAgeFromDob(dob: string): number | null {
+  const parsed = parseIsoDateLocal(dob);
+  if (!parsed) return null;
+
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (parsed > today) return null;
+
+  const ref = getAgeReferenceDate();
+  let age = ref.getFullYear() - parsed.getFullYear();
+  const monthDiff = ref.getMonth() - parsed.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && ref.getDate() < parsed.getDate())) {
     age -= 1;
   }
-  if (age < 0 || age > 120) {
-    return null;
-  }
+  if (age < 0 || age > 120) return null;
   return age;
 }
 
@@ -77,26 +85,31 @@ export function normalizePhoneDigits(raw: string): string {
   return raw.replace(/[^\d]/g, '');
 }
 
-export function isValidMobile(raw: string): boolean {
+/** Validates standard Indian 10-digit mobile numbers (optional +91 prefix). */
+export function isValidIndianMobile(raw: string): boolean {
   const trimmed = raw.trim();
   if (!trimmed) return false;
   if (!/^[+\d\s\-()]+$/.test(trimmed)) return false;
   const digits = normalizePhoneDigits(trimmed);
-  if (digits.length === 10) return true;
-  if (digits.length >= 11 && digits.length <= 15) return true;
+  if (digits.length === 10) {
+    return /^[6-9]\d{9}$/.test(digits);
+  }
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return /^[6-9]\d{9}$/.test(digits.slice(2));
+  }
   return false;
 }
 
 export function isValidEmail(raw: string): boolean {
   const trimmed = raw.trim();
-  if (!trimmed) return true; // optional field
+  if (!trimmed) return false;
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed);
 }
 
-export function validateMarathonForm(
+export function validateStep1(
   values: MarathonFormValues,
   allowedCategoryIds: string[]
-): { errors: MarathonFormErrors; age: number | null; isMinor: boolean } {
+): MarathonFormErrors {
   const errors: MarathonFormErrors = {};
 
   const name = values.participantName.trim();
@@ -109,77 +122,107 @@ export function validateMarathonForm(
   }
 
   const age = calculateAgeFromDob(values.dateOfBirth.trim());
-  const isMinor = age !== null && age < 18;
   if (!values.dateOfBirth.trim()) {
-    errors.dateOfBirth = 'Please select the date of birth.';
+    errors.dateOfBirth = 'Please enter the date of birth.';
   } else if (age === null) {
-    errors.dateOfBirth = 'Please enter a valid date of birth (not in the future).';
+    errors.dateOfBirth = 'Enter a valid date of birth (not in the future).';
   }
 
   if (!values.category.trim() || !allowedCategoryIds.includes(values.category.trim())) {
-    errors.category = 'Please select a valid participation category.';
+    errors.category = 'Please select an available race category.';
   }
 
-  if (!values.mobile.trim()) {
-    errors.mobile = 'Please enter a contact mobile number.';
-  } else if (!isValidMobile(values.mobile)) {
-    errors.mobile = 'Enter a valid 10 to 15 digit mobile number.';
+  if (values.school.trim().length > FIELD_LIMITS.school) {
+    errors.school = `School / Institution must be under ${FIELD_LIMITS.school} characters.`;
   }
 
-  if (values.email.trim()) {
-    if (values.email.trim().length > FIELD_LIMITS.email) {
-      errors.email = `Email must be under ${FIELD_LIMITS.email} characters.`;
-    } else if (!isValidEmail(values.email)) {
-      errors.email = 'Please enter a valid email address.';
-    }
+  if (values.classGrade.trim().length > FIELD_LIMITS.classGrade) {
+    errors.classGrade = `Class / Grade must be under ${FIELD_LIMITS.classGrade} characters.`;
   }
+
+  return errors;
+}
+
+export function validateStep2(values: MarathonFormValues): MarathonFormErrors {
+  const errors: MarathonFormErrors = {};
+  const age = calculateAgeFromDob(values.dateOfBirth.trim());
+  const isMinor = age !== null && age < 18;
 
   if (isMinor) {
     const guardian = values.guardianName.trim();
     if (!guardian) {
-      errors.guardianName = 'Parent or guardian name is required for participants under 18.';
+      errors.guardianName = 'Parent / guardian name is required for participants under 18.';
     } else if (guardian.length < 2 || guardian.length > FIELD_LIMITS.guardianName) {
       errors.guardianName = `Enter a valid guardian name (2–${FIELD_LIMITS.guardianName} characters).`;
     }
-
-    if (!values.guardianConsentAccepted) {
-      errors.guardianConsentAccepted =
-        'Parent or guardian consent is required for participants under 18.';
-    }
   } else if (values.guardianName.trim().length > FIELD_LIMITS.guardianName) {
     errors.guardianName = `Guardian name must be under ${FIELD_LIMITS.guardianName} characters.`;
+  }
+
+  if (!values.mobile.trim()) {
+    errors.mobile = 'Please enter a contact mobile number.';
+  } else if (!isValidIndianMobile(values.mobile)) {
+    errors.mobile = 'Enter a valid 10-digit Indian mobile number.';
+  }
+
+  if (!values.email.trim()) {
+    errors.email = 'Please enter an email address.';
+  } else if (values.email.trim().length > FIELD_LIMITS.email || !isValidEmail(values.email)) {
+    errors.email = 'Enter a valid email address.';
+  }
+
+  if (!values.address.trim()) {
+    errors.address = 'Please enter the residential address.';
+  } else if (values.address.trim().length < 5) {
+    errors.address = 'Please enter a complete residential address.';
+  } else if (values.address.trim().length > FIELD_LIMITS.address) {
+    errors.address = `Address must be under ${FIELD_LIMITS.address} characters.`;
   }
 
   const emergencyName = values.emergencyContactName.trim();
   if (!emergencyName) {
     errors.emergencyContactName = 'Please enter an emergency contact name.';
   } else if (emergencyName.length < 2 || emergencyName.length > FIELD_LIMITS.emergencyContactName) {
-    errors.emergencyContactName = `Enter a valid contact name (2–${FIELD_LIMITS.emergencyContactName} characters).`;
+    errors.emergencyContactName = `Enter a valid name (2–${FIELD_LIMITS.emergencyContactName} characters).`;
   }
 
   if (!values.emergencyContactMobile.trim()) {
     errors.emergencyContactMobile = 'Please enter an emergency contact mobile number.';
-  } else if (!isValidMobile(values.emergencyContactMobile)) {
-    errors.emergencyContactMobile = 'Enter a valid 10 to 15 digit emergency mobile number.';
+  } else if (!isValidIndianMobile(values.emergencyContactMobile)) {
+    errors.emergencyContactMobile = 'Enter a valid 10-digit Indian mobile number.';
   }
 
-  if (values.school.trim().length > FIELD_LIMITS.school) {
-    errors.school = `School name must be under ${FIELD_LIMITS.school} characters.`;
-  }
-  if (values.classGrade.trim().length > FIELD_LIMITS.classGrade) {
-    errors.classGrade = `Class / Grade must be under ${FIELD_LIMITS.classGrade} characters.`;
-  }
-  if (values.address.trim().length > FIELD_LIMITS.address) {
-    errors.address = `Address must be under ${FIELD_LIMITS.address} characters.`;
-  }
   if (values.medicalInfo.trim().length > FIELD_LIMITS.medicalInfo) {
-    errors.medicalInfo = `Medical / safety information must be under ${FIELD_LIMITS.medicalInfo} characters.`;
+    errors.medicalInfo = `Medical / safety notes must be under ${FIELD_LIMITS.medicalInfo} characters.`;
   }
 
+  return errors;
+}
+
+export function validateStep3(values: MarathonFormValues): MarathonFormErrors {
+  const errors: MarathonFormErrors = {};
   if (!values.consentAccepted) {
-    errors.consentAccepted = 'You must confirm the participation and safety consent to register.';
+    errors.consentAccepted =
+      'Please confirm medical fitness and participation consent to proceed.';
   }
+  if (!values.privacyAccepted) {
+    errors.privacyAccepted =
+      'Please accept the privacy notice for processing registration details.';
+  }
+  return errors;
+}
 
+export function validateAllSteps(
+  values: MarathonFormValues,
+  allowedCategoryIds: string[]
+): { errors: MarathonFormErrors; age: number | null; isMinor: boolean } {
+  const age = calculateAgeFromDob(values.dateOfBirth.trim());
+  const isMinor = age !== null && age < 18;
+  const errors: MarathonFormErrors = {
+    ...validateStep1(values, allowedCategoryIds),
+    ...validateStep2(values),
+    ...validateStep3(values),
+  };
   return { errors, age, isMinor };
 }
 
@@ -190,7 +233,9 @@ export function createRequestId(): string {
   return `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function buildIdentityKey(values: Pick<MarathonFormValues, 'participantName' | 'dateOfBirth' | 'mobile'>): string {
+export function buildIdentityKey(
+  values: Pick<MarathonFormValues, 'participantName' | 'dateOfBirth' | 'mobile'>
+): string {
   return [
     values.participantName.trim().toLowerCase().replace(/\s+/g, ' '),
     values.dateOfBirth.trim(),

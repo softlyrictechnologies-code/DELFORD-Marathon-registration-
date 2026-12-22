@@ -1,21 +1,24 @@
 @import "tailwindcss";
 
 @theme {
-  /* Replace these hex values with the exact brand tokens from the main DELFORD site if different */
-  --color-dps-blue: #0b3c78;
-  --color-dps-blue-dark: #082d5c;
-  --color-dps-green: #1f6e43;
-  --color-dps-green-light: #e8f3ec;
-  --color-dps-orange: #f2a65a;
-  --color-dps-orange-text: #8c4508;
-  --color-dps-orange-soft: #fdf3e7;
-  --color-dps-ivory: #faf8f4;
-  --color-dps-border: #e2ddd2;
-  --color-dps-charcoal: #1f2429;
-  --color-dps-muted: #4f5963;
+  --color-dps-blue: #0b3b75;
+  --color-dps-blue-dark: #082b57;
+  --color-dps-green: #157a4b;
+  --color-dps-green-dark: #10603a;
+  --color-dps-orange: #d94e00;
+  --color-dps-orange-dark: #b54000;
+  --color-dps-navy: #0a1628;
+  --color-dps-ivory: #f7f5f0;
+  --color-dps-light-blue: #e6effa;
+  --color-dps-light-green: #e2f3ea;
+  --color-dps-border: #d9d5cc;
+  --color-dps-charcoal: #18202c;
+  --color-dps-muted: #4b5563;
 
-  --font-heading: "Manrope", system-ui, -apple-system, sans-serif;
-  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Barlow Condensed", "Manrope", system-ui, sans-serif;
+  --font-heading: "Manrope", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-support: "Montserrat", "Manrope", system-ui, sans-serif;
 }
 
 @layer base {
@@ -23,13 +26,15 @@
     font-family: var(--font-body);
     color: var(--color-dps-charcoal);
     background-color: #ffffff;
-    scroll-behavior: auto;
+    scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
     margin: 0;
     background-color: #ffffff;
     color: var(--color-dps-charcoal);
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -40,5 +45,325 @@
   h4 {
     font-family: var(--font-heading);
     text-wrap: balance;
+  }
+}
+
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: 500;
+  font-style: normal;
+  line-height: 1;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: "FILL" 0, "wght" 500, "GRAD" 0, "opsz" 24;
+  user-select: none;
+}
+
+/* Athletic display helpers */
+.font-athletic {
+  font-family: var(--font-display);
+  font-style: italic;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+
+.outline-number {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  color: transparent;
+  -webkit-text-stroke: 1.5px currentColor;
+  line-height: 0.9;
+  user-select: none;
+}
+
+/* Slanted transitions */
+.slant-bottom {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 2.75rem), 0 100%);
+}
+
+@media (max-width: 640px) {
+  .slant-bottom {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.5rem), 0 100%);
+  }
+}
+
+/* Checkered finish-line strip */
+.finish-line-strip {
+  height: 18px;
+  background-image:
+    linear-gradient(45deg, #0a1628 25%, transparent 25%),
+    linear-gradient(-45deg, #0a1628 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #0a1628 75%),
+    linear-gradient(-45deg, transparent 75%, #0a1628 75%);
+  background-size: 24px 24px;
+  background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+  background-color: #ffffff;
+}
+
+/* Running track hero stripes */
+.track-lanes {
+  background-image: repeating-linear-gradient(
+    -18deg,
+    rgba(255, 255, 255, 0.045) 0px,
+    rgba(255, 255, 255, 0.045) 2px,
+    transparent 2px,
+    transparent 56px
+  );
+}
+
+/* Animations */
+@keyframes speedLineMove {
+  0% {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  80% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: translateX(220%);
+    opacity: 0;
+  }
+}
+
+.speed-line {
+  animation: speedLineMove 2.8s linear infinite;
+}
+
+@keyframes runnerGlide {
+  0%,
+  100% {
+    transform: translateX(0) translateY(0);
+  }
+  50% {
+    transform: translateX(6px) translateY(-3px);
+  }
+}
+
+.runner-glide {
+  animation: runnerGlide 1.4s ease-in-out infinite;
+}
+
+@keyframes heroRise {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-rise {
+  animation: heroRise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes btnShine {
+  0% {
+    transform: translateX(-130%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.32),
+    transparent
+  );
+  transform: translateX(-130%) skewX(-20deg);
+  transition: transform 0.5s ease;
+  pointer-events: none;
+}
+
+.btn-shine:hover::after {
+  animation: btnShine 0.7s ease forwards;
+}
+
+/* Marquee ticker */
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 26s linear infinite;
+}
+
+.marquee-track.paused {
+  animation-play-state: paused;
+}
+
+/* Countdown pop */
+@keyframes countdownPop {
+  0% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+  35% {
+    transform: scale(0.96);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.countdown-pop {
+  animation: countdownPop 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Race ticket stamp */
+@keyframes stampIn {
+  0% {
+    transform: scale(1.8) rotate(-14deg);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) rotate(-9deg);
+    opacity: 1;
+  }
+}
+
+.stamp-badge {
+  animation: stampIn 0.25s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+/* Scroll reveal */
+.reveal-item {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal-item.in-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Step slide */
+@keyframes stepSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.step-slide {
+  animation: stepSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Ticket hover lift */
+.ticket-card {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ticket-card:hover:not([data-disabled="true"]) {
+  transform: translateY(-4px) rotate(-0.35deg);
+}
+
+/* Confetti */
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(85vh) rotate(640deg);
+    opacity: 0;
+  }
+}
+
+.confetti-piece {
+  position: absolute;
+  top: 0;
+  width: 9px;
+  height: 15px;
+  animation: confettiFall linear forwards;
+  pointer-events: none;
+}
+
+/* Safe-area utility for sticky mobile bar */
+.mobile-sticky-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Print only the confirmed Race Bib */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #confirmed-bib-print,
+  #confirmed-bib-print * {
+    visibility: visible;
+  }
+  #confirmed-bib-print {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: 100%;
+    max-width: 680px;
+    height: fit-content;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .speed-line,
+  .runner-glide,
+  .hero-rise,
+  .marquee-track,
+  .countdown-pop,
+  .stamp-badge,
+  .step-slide,
+  .confetti-piece,
+  .btn-shine::after {
+    animation: none !important;
+  }
+  .reveal-item {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .ticket-card:hover:not([data-disabled="true"]) {
+    transform: none !important;
   }
 }

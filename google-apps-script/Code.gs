@@ -28,8 +28,11 @@ const MAX_PAYLOAD_BYTES = 16384; // 16 KB
 const SPREADSHEET_ID_PROP = 'MARATHON_SPREADSHEET_ID';
 const REQUEST_ID_PREFIX = 'REQ_';
 
-// Official live registration categories.
+// Official live registration categories (keep in sync with marathonConfig.ts).
 const ALLOWED_CATEGORIES = ['CATEGORY 1', 'CATEGORY 2'];
+
+// Registration ID prefix (default matches live sheet; change to 'DPS-MAR-' if desired).
+const REGISTRATION_ID_PREFIX = 'DPS-M-';
 
 const HEADERS = [
   'Registration ID',
@@ -271,7 +274,11 @@ function validatePayload_(payload) {
   const gender = cleanString_(payload.gender, LIMITS.gender + 1);
   const school = cleanString_(payload.school, LIMITS.school + 1);
   const classGrade = cleanString_(
-    payload.class !== undefined ? payload.class : payload.classGrade,
+    payload.grade !== undefined
+      ? payload.grade
+      : payload.class !== undefined
+        ? payload.class
+        : payload.classGrade,
     LIMITS.classGrade + 1
   );
   const guardianName = cleanString_(payload.guardianName, LIMITS.guardianName + 1);
@@ -472,12 +479,12 @@ function generateUniqueRegistrationId_(sheet, now) {
     for (let j = 0; j < 6; j++) {
       suffix += chars.charAt(Math.floor(Math.random() * chars.length));
     }
-    const candidate = 'DPS-M-' + year + '-' + suffix;
+    const candidate = REGISTRATION_ID_PREFIX + year + '-' + suffix;
     if (!existing[candidate]) {
       return candidate;
     }
   }
-  return 'DPS-M-' + year + '-' + String(Date.now()).slice(-6);
+  return REGISTRATION_ID_PREFIX + year + '-' + String(Date.now()).slice(-6);
 }
 
 function calculateAgeIst_(dob) {

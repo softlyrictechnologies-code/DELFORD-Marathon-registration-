@@ -1,140 +1,229 @@
-export type RegistrationStatusMode = 'closed' | 'open';
-
 export interface MarathonCategory {
   id: string;
+  lane: string;
   name: string;
   distance: string;
+  description: string;
   eligibility: string;
+  fee: string;
   reportingTime: string;
   startTime: string;
-  notes?: string;
+  accentColor: 'blue' | 'green' | 'orange';
+  /** Set true only for confirmed categories open for registration. */
+  enabled: boolean;
 }
 
 export interface EventDetailItem {
+  id: string;
+  checkpoint: string;
   label: string;
   value: string;
+  icon: string;
+}
+
+export interface CoreValueItem {
+  number: string;
+  title: string;
+  description: string;
+  icon: string;
+  accent: 'blue' | 'green' | 'orange';
 }
 
 /**
- * Single source of truth for all DELFORD Marathon details, categories,
- * registration mode, school contact details, and official branding assets.
+ * CENTRAL MARATHON CONFIGURATION
  *
- * Leave any unconfirmed detail as "To be announced".
- * Set registrationMode to "open" only after real categories are finalized.
- * Drop the unaltered official logo into /public and set officialLogoSrc below.
+ * Edit event details, categories, fees, registration status, logo path,
+ * and backend Apps Script URL here. Leave unconfirmed items as "To be announced".
  */
 export const MARATHON_CONFIG = {
-  school: {
-    name: 'DELFORD PUBLIC SCHOOL',
-    shortName: 'DELFORD',
-    motto: 'Together, We Inspire Role Models!',
-    pillars: 'Modern. Human. Rooted.',
-    /** Path to the unaltered official logo once provided (e.g. "/delford-logo.png"). */
-    officialLogoSrc: '',
-    officialLogoAlt: 'Delford Public School official logo',
-  },
-
-  hero: {
-    eyebrow: 'DELFORD PUBLIC SCHOOL PRESENTS',
-    title: 'DELFORD MARATHON',
-    tagline: 'Run Together. Grow Together. Inspire Together.',
-    subtitle: 'A celebration of fitness, participation, community and healthy living.',
-  },
+  /** Master registration toggle: set false to close all registrations. */
+  registrationOpen: true,
 
   /**
-   * Registration state:
-   * - "closed": displays "Registration is currently closed" notice; form disabled.
-   * - "open": enables the form with all confirmed categories.
+   * Confirmed Google Apps Script Web App /exec endpoint.
+   * Reads VITE_MARATHON_APPS_SCRIPT_URL first; falls back to the verified live URL
+   * so static deployments (e.g. Vercel) work even if env vars are unset.
    */
-  registrationMode: 'open' as RegistrationStatusMode,
-
-  /** Confirmed Apps Script /exec endpoint (reads env var first, falls back to verified live URL). */
   appsScriptUrl: (
     import.meta.env.VITE_MARATHON_APPS_SCRIPT_URL ||
     'https://script.google.com/macros/s/AKfycbzbQghDd38MFKQNTLu04qAAiHmg_oLSdPPVxu_lBIeRkpRxNlgjWdtRzMAs7KZQcPVDNg/exec'
   ).trim(),
 
   /**
-   * Official event details. Keep unconfirmed items strictly as "To be announced".
+   * Official event date in ISO format (YYYY-MM-DD) once confirmed.
+   * While empty, age is calculated relative to today.
    */
+  officialEventDateIso: '',
+
+  /** Optional official route map image path (e.g. "/route-map.png"). */
+  routeMapSrc: '',
+
+  school: {
+    name: 'DELFORD Public School',
+    upperName: 'DELFORD PUBLIC SCHOOL',
+    tagline: 'Together, We Inspire Role Models!',
+    pillars: 'Modern. Human. Rooted.',
+    /** Drop unaltered official logo into /public and set its path here (e.g. "/delford-logo.png"). */
+    officialLogoSrc: '',
+    officialLogoAlt: 'DELFORD Public School official logo',
+  },
+
+  media: {
+    heroPhoto: '/src/assets/images/hero_marathon_track_1797933296661.jpg',
+    heroPhotoAlt:
+      'Runners moving down an asphalt course beside an athletics track at early morning sunrise',
+    aboutPhoto: '/src/assets/images/about_runners_morning_1797933300289.jpg',
+    aboutPhotoAlt:
+      'Students, parents, and community members jogging together along a tree-lined morning road',
+  },
+
+  hero: {
+    label: 'CITY-SCALE SCHOOL MARATHON',
+    titleLine1: 'DELFORD',
+    titleLine2: 'MARATHON',
+    headline: 'Run Together. Grow Together. Inspire Together.',
+    description:
+      'One electric morning on the course—uniting students, families, alumni, and neighbours in stride.',
+  },
+
+  tickerText: 'RUN • GROW • INSPIRE • TOGETHER • DELFORD MARATHON •',
+
+  values: [
+    {
+      number: '01',
+      title: 'Fitness',
+      description:
+        'Build endurance, improve physical fitness and develop athletic confidence through active participation.',
+      icon: 'vital_signs',
+      accent: 'blue',
+    },
+    {
+      number: '02',
+      title: 'Participation',
+      description:
+        'Every runner belongs at the start line—from first-time participants to experienced runners.',
+      icon: 'how_to_reg',
+      accent: 'green',
+    },
+    {
+      number: '03',
+      title: 'Teamwork',
+      description:
+        'Classmates, parents and teachers running, supporting and encouraging one another.',
+      icon: 'groups',
+      accent: 'orange',
+    },
+    {
+      number: '04',
+      title: 'Healthy Habits',
+      description:
+        'Encourage daily discipline, hydration, physical activity and healthy lifestyles.',
+      icon: 'exercise',
+      accent: 'blue',
+    },
+  ] as CoreValueItem[],
+
   eventDetails: [
-    { label: 'Event Date', value: 'To be announced' },
-    { label: 'Reporting Time', value: 'To be announced' },
-    { label: 'Start Time', value: 'To be announced' },
-    { label: 'Venue', value: 'To be announced' },
-    { label: 'Distance', value: 'To be announced' },
-    { label: 'Eligibility', value: 'To be announced' },
-    { label: 'Registration Deadline', value: 'To be announced' },
+    {
+      id: 'date',
+      checkpoint: '01',
+      label: 'Event Date',
+      value: 'To be announced',
+      icon: 'calendar_today',
+    },
+    {
+      id: 'reporting',
+      checkpoint: '02',
+      label: 'Reporting Time',
+      value: 'To be announced',
+      icon: 'schedule',
+    },
+    {
+      id: 'start',
+      checkpoint: '03',
+      label: 'Start Time',
+      value: 'To be announced',
+      icon: 'flag',
+    },
+    {
+      id: 'venue',
+      checkpoint: '04',
+      label: 'Venue',
+      value: 'To be announced',
+      icon: 'location_on',
+    },
+    {
+      id: 'deadline',
+      checkpoint: '05',
+      label: 'Last Date to Register',
+      value: 'To be announced',
+      icon: 'event_available',
+    },
   ] as EventDetailItem[],
 
   /**
-   * Categories and distances.
+   * Race categories (3 lanes).
+   * Only categories with enabled: true can be selected and submitted.
    */
   categories: [
     {
       id: 'CATEGORY 1',
+      lane: 'Lane 01',
       name: 'CATEGORY 1',
       distance: 'To be announced',
+      description: 'Official distance and course wave details will be updated once announced.',
       eligibility: 'To be announced',
+      fee: 'To be announced',
       reportingTime: 'To be announced',
       startTime: 'To be announced',
+      accentColor: 'blue',
+      enabled: true,
     },
     {
       id: 'CATEGORY 2',
+      lane: 'Lane 02',
       name: 'CATEGORY 2',
       distance: 'To be announced',
+      description: 'Official distance and course wave details will be updated once announced.',
       eligibility: 'To be announced',
+      fee: 'To be announced',
       reportingTime: 'To be announced',
       startTime: 'To be announced',
+      accentColor: 'green',
+      enabled: true,
+    },
+    {
+      id: 'LANE-03-TBA',
+      lane: 'Lane 03',
+      name: 'To be announced',
+      distance: 'To be announced',
+      description: 'Reserved lane for an additional race category once confirmed by organisers.',
+      eligibility: 'To be announced',
+      fee: 'To be announced',
+      reportingTime: 'To be announced',
+      startTime: 'To be announced',
+      accentColor: 'orange',
+      enabled: false,
     },
   ] as MarathonCategory[],
 
-  aboutPillars: [
-    {
-      title: 'Fitness',
-      description:
-        'Encouraging students, families, and community members to build steady physical endurance through safe, age-appropriate participation.',
-    },
-    {
-      title: 'Participation',
-      description:
-        'Welcoming runners and walkers alike so every participant can take part at a comfortable, encouraging pace.',
-    },
-    {
-      title: 'Teamwork',
-      description:
-        'Bringing peers, parents, teachers, and volunteers together on one course to support one another from start to finish.',
-    },
-    {
-      title: 'Healthy Habits',
-      description:
-        'Reinforcing daily movement, hydration, rest, and positive routines that extend well beyond event day.',
-    },
-  ],
+  genderOptions: ['Female', 'Male', 'Other', 'Prefer not to say'],
 
-  consentText:
-    'I confirm that the information provided is accurate and agree to the event participation terms and applicable safety instructions.',
+  medicalConsentText:
+    'I confirm that the participant is medically fit to participate in the DELFORD Marathon. For participants under 18 years of age, I confirm that I am the parent or legal guardian and provide consent for participation.',
 
-  guardianConsentText:
-    'As the parent or legal guardian of the participant named above (under 18 years of age), I give permission for their participation and confirm the accuracy of the details provided.',
-
-  genderOptions: [
-    'Female',
-    'Male',
-    'Non-binary',
-    'Prefer not to say',
-    'Self-describe / Other',
-  ],
+  privacyConsentText:
+    'I consent to DELFORD Public School collecting and securely storing the information provided solely for marathon coordination, safety, and emergency communication.',
 
   privacyNotice: {
     purpose:
-      'Registration details are collected solely to organize event participation, confirm age-group eligibility, manage emergency readiness, and communicate essential event updates.',
+      'Collected strictly for marathon entry coordination, age-group verification, emergency readiness, and essential event notices.',
     access:
-      'Only authorized Delford Public School marathon coordinators and designated staff may access the private registration spreadsheet.',
+      'Stored in a private Google Sheet accessible only to authorised DELFORD Public School marathon administrators.',
     retention:
-      'Records are retained only for the duration of the event and required post-event administrative reconciliation, after which personal data is securely removed.',
+      'Retained only for the event cycle and required post-event reconciliation, then removed according to school data policy.',
     deletion:
-      'To review, correct, or request deletion of a registration record, contact the school office at DelfordSchool@gmail.com or 04373-226557.',
+      'To review, correct, or delete a participant record, contact DelfordSchool@gmail.com or 04373-226557.',
   },
 
   contact: {
@@ -147,9 +236,9 @@ export const MARATHON_CONFIG = {
   },
 };
 
-export function getActiveCategories(): MarathonCategory[] {
-  if (MARATHON_CONFIG.registrationMode === 'closed') {
+export function getEnabledCategories(): MarathonCategory[] {
+  if (!MARATHON_CONFIG.registrationOpen) {
     return [];
   }
-  return MARATHON_CONFIG.categories;
+  return MARATHON_CONFIG.categories.filter((c) => c.enabled);
 }
